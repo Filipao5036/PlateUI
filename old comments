@@ -1,0 +1,32 @@
+Those are the comments that i made when creating the UI library, i thought it would be cool to see the proccess it went.
+
+-- UI library name: Plate
+-- why?... because just Plate is funny, is just a plate and you must do something for it to work
+
+--[[ UI concept
+
+For the draw phase, it will iterate in ipairs ("<- To maintain draw order") tables named windows, from the root of the window it will check the childrens and draw them too passing the calculated position.
+There will be a special window called as "_root", with pos{0,0,"UL"} and size as screensize
+
+Each window will have a extra table that is "updated", it is put the variable name as true through the "ui.setValue(id,val or tbl)"
+
+-- id -> Used for checks, and hiding. // Replaced with hash table
+pos -> Has 3 parameters, 1 and 2 are the position, integer for pixels and float for percentange of screen size. The 3 position is the anchor, vertical then horizontal with the center the exception
+	"U,D": Up and Down; "L,R": Left and Right; "C": Center;
+	-- It must has 2 caracthers, only "C" can repeat twice
+
+]]
+
+--[[
+the "_root" is the key component of the system, from it, it begins the a function for each children that recalculates values when marked, draw and then loop again for each children.
+
+each window will be a table, the children will be a table but each value will be the id of the window, used for reference in a hash map
+
+]]
+
+--[[ For the user
+
+Functions with "_" at the start of their name are intended only for the library to use internally, using them individually can cause side-effects to hook function.
+Functions with "hook_" are intended empty function that the internal code execute them on specific situations, the user can put their code on them.
+
+]]
