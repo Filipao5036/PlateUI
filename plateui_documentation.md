@@ -130,6 +130,72 @@ end
 This case is like the same from `ui.draw()` and the plate draw function, but requiring a extra argument for `dt`.
 
 ---
+### ui.run
+
+```lua
+ui = require("plateuilib")
+
+function love.load()
+	ui.plateextra = {
+		"mousepressed",
+		"mousereleased"
+	}
+
+	local plate = {
+		var = {
+			mouse = {100,100},
+			color = {1,1,1}
+		},
+		mousepressed = function(id,...)
+			local x,y = ...
+			local p = ui.getplate(id)
+			
+			p.var.mouse = {x,y}
+			p.var.color = {1,0,0}
+			
+		end,
+		mousereleased = function(id,...)
+			local x,y = ...
+			local p = ui.getplate(id)
+			
+			p.var.mouse = {x,y}
+			p.var.color = {0,1,0}
+			
+		end,
+		draw = function(id)
+			local p = ui.getplate(id)
+			local m = p.var.mouse
+			
+			love.graphics.setColor(p.var.color)
+			
+			love.graphics.print(m[1].."/"..m[2],16,16)
+			love.graphics.circle("line",m[1],m[2],8)
+		end
+	}
+
+	ui.addplate("main",plate)
+
+	ui.setpos("_root")
+end
+
+function love.mousepressed(x,y)
+	ui.run("mousepressed",x,y)
+end
+
+function love.mousereleased(x,y)
+	ui.run("mousereleased",x,y)
+end
+
+function love.draw()
+	ui.draw()
+end
+```
+
+The `ui.run(funcname,...)` is the flexible version of `ui.draw()` and `ui.update(dt)`, you could make the equivalent of it as `ui.run("update",dt)` on which is acceptable but for other function names you need to insert into `ui.plateextra` table a string for the `ui.addplate()` to include on the plate creation.
+
+This was made to avoid having to write every event of LÖVE into the library, on which solves this issue and at the same time give more options, like `ui.run("load")` could be made, or even a `ui.run("trigger")` on which can be set anywhere, also a `ui.platerun(id,funcname,...)` to run only the specified Plate and function.
+
+# 2. Index
 ```lua
 
 -- // _root STRUCTURE //
@@ -160,17 +226,22 @@ ui.plateupdate(id,dt)
 ui.platedraw(id)
 ui.getplate(id)
 ui.addplate(parent,id,tbl)
-ui.removeplateid,force,root)
+ui.removeplate(id,force,root)
 ui.setpos(id,x,y)
 
+ui.run(funcname,...)
+ui.platerun(id,funcname,...)
+
 -- // INTERNAL FUNCTIONS //
-ui._update(id,dt,layer)
+ui._update(id,layer,dt)
 ui._draw(id,layer)
 ui._removeplate(id)
 ui._setpos(id)
 
+ui._run(id, layer, funcname, ...)
+
 -- // HOOK FUNCTIONS //
-ui.hook_update = function(id,dt,layer) end
+ui.hook_update = function(id,layer,dt) end
 ui.hook_draw = function(id,layer) end
 
 ui.hook_plateupdate = function(id,dt) end -- Return "true" to block plate update function
@@ -180,6 +251,9 @@ ui.hook_addplate = function(parent,id,tbl) end -- Return "false" to block plate 
 ui.hook_removeplate = function(id,state,force,root) end -- Return "true" to block plate removal; state: "init" "run"
 
 ui.hook_setpos = function(id,state) end -- Return "true" to block setpos function; state: "init" "run"
+
+ui.hook_run = function(id, layer, funcname, ...) end
+ui.hook_platerun = function(id, funcname, ...) end
 ```
 ---
 *Theres still much more stuff to write here, but for now should be enough for a while*
