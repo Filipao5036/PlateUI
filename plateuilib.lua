@@ -25,10 +25,10 @@ ui.update = function(dt)
 
 	D[1] = 0
 	
-	ui.hook_update("_root",dt,0)
+	ui.hook_update("_root",0,dt)
 	
 	for _,v in ipairs(ui._root.children) do
-		ui._update(v,dt,1)
+		ui._update(v,1,dt)
 	end
 end
 
@@ -106,6 +106,12 @@ ui.addplate = function(parent,id,tbl)
 			update = tbl.update or nil, -- A function to use in update
 			var = VAR or nil, -- Storaged values
 		}
+		
+		if ui.plateextra then 
+			for k,v in ipairs(ui.plateextra) do
+				t[v] = tbl[v] or nil
+			end
+		end
 	end
 
 	t.parent = parent
@@ -163,18 +169,18 @@ end
 -- // INTERNAL FUNCTIONS //
 -- Use their main functions instead, unless you know what you're doing.
 
-ui._update = function(id,dt,layer)
+ui._update = function(id,layer,dt)
 	local D = ui.debug.update
 	D[1] = D[1] + 1
 	if layer > D[2] then D[2] = layer end
 	if layer > D[3] then error("_UPDATE FUNCTION\n--> Depth exceeded:"..id,2) end
 	
-	ui.hook_update(id,dt,layer)
+	ui.hook_update(id,layer,dt)
 
 	ui.plateupdate(id,dt)
 	
 	for _,v in ipairs(ui.plates[id].children) do
-		ui._update(v,dt,layer+1)
+		ui._update(v,layer+1,dt)
 	end
 end
 
@@ -235,7 +241,7 @@ The hooks concept i took them from Garry's Mod addons when i been making weapons
 ]]
 
 -- Those two are technically the same, they go through all Plates, just for the case you ignore the graphical functions.
-ui.hook_update = function(id,dt,layer) end
+ui.hook_update = function(id,layer,dt) end
 ui.hook_draw = function(id,layer) end
 
 ui.hook_plateupdate = function(id,dt) end -- Return "true" to block plate update function
@@ -245,5 +251,51 @@ ui.hook_addplate = function(parent,id,tbl) end -- Return "false" to block plate 
 ui.hook_removeplate = function(id,state,force,root) end -- Return "true" to block plate removal; state: "init" "run"
 
 ui.hook_setpos = function(id,state) end -- Return "true" to block setpos function; state: "init" "run"
+
+-- // New functions //
+ui.plateextra = nil -- This is a table for the "ui.addplate" to add extra variables to the plate when creating
+
+ui.run = function(funcname, ...) -- Behaves like "ui.draw" and "ui.update", but runs "funcname" function storaged on the plate, meaning you can expand into functions like "love.mousepressed()" without having to modify the library to have "ui.mousepressed()"
+	ui.hook_run(funcname,0)
+
+	if not ui.debug[funcname] then ui.debug[funcname] = {0,0,32} end
+	
+	ui.debug[funcname][1] = 0
+
+	for _,v in ipairs(ui._root.children) do
+		ui._run(v,0,funcname,...)
+	end
+end
+
+ui._run = function(id, layer, funcname, ...)
+	local D = ui.debug[funcname]
+	D[1] = D[1] + 1
+	if layer > D[2] then D[2] = layer end
+	if layer > D[3] then error("_RUN FUNCTION\n--> Depth exceeded:"..id,2) end
+	
+	ui.hook_run(id,layer,funcname,...)
+
+	ui.platerun(id,funcname,...)
+	
+	for _,v in ipairs(ui.plates[id].children) do
+		ui._run(v,layer+1,funcname,...)
+	end
+end
+
+ui.platerun = function(id, funcname, ...)
+	
+	local w = ui.getplate(id)
+	if not w then return end
+	if not w[funcname] then return end
+
+	if ui.hook_platerun(id,funcname,...) then return end
+
+	w[funcname](id,...)
+	
+end
+
+ui.hook_run = function(id, layer, funcname, ...) end
+
+ui.hook_platerun = function(id, funcname, ...) end
 
 return ui
